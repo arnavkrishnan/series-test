@@ -187,10 +187,18 @@ overlay.addEventListener("click", (event) => {
     if (event.target === overlay) closeReview();
 });
 
+// Timer setting: ?time=N in the link wins, then the last value used here, then the default.
 const slider = document.getElementById("config-timer");
-slider.addEventListener("input", () => {
+const updateTimerText = () => {
     document.getElementById("config-timer-text").textContent = slider.value + (Number(slider.value) === 1 ? " sec" : " secs");
+};
+const startTime = new URLSearchParams(location.search).get("time") ?? localStorage.getItem("series-test-time");
+if (Number(startTime) > 0) slider.value = startTime;
+slider.addEventListener("input", () => {
+    localStorage.setItem("series-test-time", slider.value);
+    updateTimerText();
 });
+updateTimerText();
 
 buttons.forEach((button, i) => button.addEventListener("pointerdown", () => choose(i)));
 
