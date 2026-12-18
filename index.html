@@ -1,15 +1,12 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Series Convergence Tests Game</title>
-    <meta charset="utf-8" />
-
-    <link href="style.css" rel="stylesheet" type="text/css">
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-    <script type="text/javascript" src="script.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
 </head>
-
 <body>
     <h1 id="title">Series Convergence Tests Quiz</h1>
     <p id="problem"></p>
@@ -24,6 +21,8 @@
     <button id="review-btn">Review all content</button>
     <p>You can type 1~4 on your keyboard too. ↓configurations</p>
     <h3>config</h3>
+    <p id="config-timer-text">10 secs</p>
+    <input id="config-timer" type="range" min="5" max="30" value="10" step="1">
 
     <div id="review-overlay">
         <div id="review-panel">
@@ -32,7 +31,5 @@
             <button id="review-close">Close</button>
         </div>
     </div>
-    <p id="config-timer-text">10 sec</p><input id="config-timer" type="range" min="5" max="30" value="10" step="1" />
 </body>
-
 </html>

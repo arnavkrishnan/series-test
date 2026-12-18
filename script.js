@@ -1,4 +1,4 @@
-// Series Convergence Tests Data
+// Series convergence tests
 const TESTS = {
     geometric: {
         name: "Geometric Series",
@@ -72,195 +72,132 @@ const TESTS = {
     }
 };
 
-// Question types
+// Each question asks for one field of a test
 const QUESTION_TYPES = [
-    { type: "name", question: "What is the name of this test?", getAnswer: (test) => test.name },
-    { type: "criteria", question: "What is the testing criteria?", getAnswer: (test) => test.criteria },
-    { type: "inconclusive", question: "When is this test inconclusive?", getAnswer: (test) => test.inconclusive },
-    { type: "whenToUse", question: "When do you use this test?", getAnswer: (test) => test.whenToUse },
-    { type: "commonErrors", question: "What are common errors to avoid?", getAnswer: (test) => test.commonErrors }
+    { field: "name", question: "What is the name of this test?" },
+    { field: "criteria", question: "What is the testing criteria?" },
+    { field: "inconclusive", question: "When is this test inconclusive?" },
+    { field: "whenToUse", question: "When do you use this test?" },
+    { field: "commonErrors", question: "What are common errors to avoid?" }
 ];
 
-let answer_idx = 0;
-let is_handling_input = false;
-let interval = null;
-let streak = 0;
-let TIME = 10000;
+const KEYS = ["Digit1", "Digit2", "Digit3", "Digit4"];
 
-document.addEventListener('keydown', event => {
-    if (event.code === 'Digit1') {
-        choice(0);
+const buttons = document.querySelectorAll(".ans-button");
+let correctIndex = 0;
+let busy = false;
+let timerId = null;
+let streak = 0;
+
+const randomItem = (list) => list[Math.floor(Math.random() * list.length)];
+
+const shuffle = (list) => {
+    for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
     }
-    if (event.code === 'Digit2') {
-        choice(1);
+    return list;
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const startTimer = () => {
+    const bar = document.getElementById("timer");
+    const duration = document.getElementById("config-timer").value * 1000;
+    const start = Date.now();
+    bar.value = 100;
+    timerId = setInterval(() => {
+        const left = 100 - (Date.now() - start) / duration * 100;
+        bar.value = Math.max(left, 0);
+        if (left <= 0) choose(null);
+    }, 10);
+};
+
+const nextQuestion = () => {
+    const test = randomItem(Object.values(TESTS));
+    const type = randomItem(QUESTION_TYPES);
+    const correct = test[type.field];
+
+    // Name questions show the criteria; the rest show the name
+    const shown = type.field === "name" ? test.criteria : test.name;
+    document.getElementById("problem").innerHTML = `Test: ${shown}<br><br>${type.question}`;
+
+    // Three different wrong answers taken from other tests
+    const others = Object.values(TESTS)
+        .filter((t) => t !== test)
+        .map((t) => t[type.field])
+        .filter((answer) => answer !== correct);
+    const answers = shuffle([...new Set(others)]).slice(0, 3);
+
+    correctIndex = Math.floor(Math.random() * 4);
+    answers.splice(correctIndex, 0, correct);
+    answers.forEach((answer, i) => (buttons[i].textContent = answer));
+
+    document.getElementById("streak").textContent = "Streak: " + streak;
+    startTimer();
+};
+
+// index is null when time runs out
+const choose = async (index) => {
+    if (busy) return;
+    busy = true;
+    clearInterval(timerId);
+
+    const right = buttons[correctIndex];
+    if (index === correctIndex) {
+        streak++;
+        right.classList.add("correct");
+        await sleep(100);
+    } else {
+        streak = 0;
+        right.classList.add("correct");
+        for (let i = 0; i < 4; i++) {
+            if (i !== correctIndex && (index === null || i === index)) {
+                buttons[i].classList.add("wrong");
+            }
+        }
+        await sleep(500);
     }
-    if (event.code === 'Digit3') {
-        choice(2);
-    }
-    if (event.code === 'Digit4') {
-        choice(3);
-    }
+
+    for (const button of buttons) button.classList.remove("correct", "wrong");
+    nextQuestion();
+    busy = false;
+};
+
+const fillReview = () => {
+    document.getElementById("review-content").innerHTML = Object.values(TESTS)
+        .map((test) => `
+            <div class="test-block">
+                <p class="test-name">${test.name}</p>
+                <p><strong>Criteria:</strong> ${test.criteria}</p>
+                <p><strong>Inconclusive when:</strong> ${test.inconclusive}</p>
+                <p><strong>When to use:</strong> ${test.whenToUse}</p>
+                <p><strong>Common errors:</strong> ${test.commonErrors}</p>
+            </div>`)
+        .join("");
+};
+
+const overlay = document.getElementById("review-overlay");
+const openReview = () => overlay.classList.add("visible");
+const closeReview = () => overlay.classList.remove("visible");
+
+document.getElementById("review-btn").addEventListener("click", openReview);
+document.getElementById("review-close").addEventListener("click", closeReview);
+overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) closeReview();
 });
 
-const openReview = () => {
-    const overlay = document.getElementById("review-overlay");
-    const content = document.getElementById("review-content");
-    content.innerHTML = Object.values(TESTS).map(test => {
-        return '<div class="test-block">' +
-            '<p class="test-name">' + test.name + '</p>' +
-            '<p class="test-field"><strong>Criteria:</strong> ' + test.criteria + '</p>' +
-            '<p class="test-field"><strong>Inconclusive when:</strong> ' + test.inconclusive + '</p>' +
-            '<p class="test-field"><strong>When to use:</strong> ' + test.whenToUse + '</p>' +
-            '<p class="test-field"><strong>Common errors:</strong> ' + test.commonErrors + '</p>' +
-            '</div>';
-    }).join('');
-    overlay.classList.add("visible");
-};
+const slider = document.getElementById("config-timer");
+slider.addEventListener("input", () => {
+    document.getElementById("config-timer-text").textContent = slider.value + (Number(slider.value) === 1 ? " sec" : " secs");
+});
 
-const closeReview = () => {
-    document.getElementById("review-overlay").classList.remove("visible");
-};
+buttons.forEach((button, i) => button.addEventListener("pointerdown", () => choose(i)));
 
-window.onload = () => {
-    document.getElementById("review-btn").addEventListener("click", openReview);
-    document.getElementById("review-close").addEventListener("click", closeReview);
-    document.getElementById("review-overlay").addEventListener("click", (e) => {
-        if (e.target.id === "review-overlay") closeReview();
-    });
+document.addEventListener("keydown", (event) => {
+    const index = KEYS.indexOf(event.code);
+    if (index !== -1) choose(index);
+});
 
-    document.getElementById("config-timer").addEventListener('input', event => {
-        let elem = document.getElementById("config-timer");
-        let p = document.getElementById("config-timer-text");
-        p.innerText = elem.value + " sec";
-    });
-    let elems = document.getElementsByClassName("ans-button");
-    elems[0].addEventListener('pointerdown', event => {
-        choice(0);
-    });
-    elems[1].addEventListener('pointerdown', event => {
-        choice(1);
-    });
-    elems[2].addEventListener('pointerdown', event => {
-        choice(2);
-    });
-    elems[3].addEventListener('pointerdown', event => {
-        choice(3);
-    });
-    generate();
-}
-
-const start_timer = () => {
-    let bar = document.getElementById("timer");
-    bar.value = "100";
-    let rem = 100.0;
-    let timer = () => {
-        if (rem <= 0) {
-            clearInterval(interval);
-            choice(null);
-        } else {
-            rem -= 100 / (TIME / 10);
-            bar.value = rem;
-        }
-    }
-    interval = setInterval(timer, 10);
-}
-
-const generate = () => {
-    // Select random test
-    const testKeys = Object.keys(TESTS);
-    const randomTestKey = testKeys[Math.floor(Math.random() * testKeys.length)];
-    const selectedTest = TESTS[randomTestKey];
-    
-    // Select random question type
-    const questionType = QUESTION_TYPES[Math.floor(Math.random() * QUESTION_TYPES.length)];
-    
-    const correctAnswer = questionType.getAnswer(selectedTest);
-    
-    // Generate question text
-    let questionText = "";
-    if (questionType.type === "name") {
-        // For name questions, show criteria
-        questionText = `Test: ${selectedTest.criteria}<br><br>${questionType.question}`;
-    } else {
-        // For other questions, show test name
-        questionText = `Test: ${selectedTest.name}<br><br>${questionType.question}`;
-    }
-    
-    document.getElementById("problem").innerHTML = questionText;
-    
-    // Generate answer choices
-    const buttons = document.getElementsByClassName("ans-button");
-    answer_idx = Math.floor(Math.random() * 4);
-    buttons[answer_idx].textContent = correctAnswer;
-    
-    // Generate wrong answers from other tests
-    const usedAnswers = [correctAnswer];
-    const otherTests = testKeys.filter(key => key !== randomTestKey);
-    
-    for (let idx = 0; idx < 4; idx++) {
-        if (idx === answer_idx) {
-            continue;
-        }
-        
-        let wrongAnswer;
-        let attempts = 0;
-        do {
-            const randomOtherTestKey = otherTests[Math.floor(Math.random() * otherTests.length)];
-            const otherTest = TESTS[randomOtherTestKey];
-            wrongAnswer = questionType.getAnswer(otherTest);
-            attempts++;
-        } while (usedAnswers.includes(wrongAnswer) && attempts < 50);
-        
-        usedAnswers.push(wrongAnswer);
-        buttons[idx].textContent = wrongAnswer;
-    }
-    
-    // Update streak display
-    document.getElementById("streak").innerText = "Streak: " + streak;
-    
-    // Update timer
-    TIME = document.getElementById("config-timer").value * 1000;
-    start_timer();
-    
-    // Render MathJax if needed
-    if (typeof MathJax !== 'undefined' && MathJax.typeset) {
-        MathJax.typeset();
-    }
-}
-
-const sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
-
-const choice = async (n) => {
-    if (is_handling_input) return;
-    is_handling_input = true;
-    clearInterval(interval);
-    let buttons = document.getElementsByClassName("ans-button");
-    if (n === null) {
-        streak = 0;
-        buttons[answer_idx].classList.add("correct");
-        for (var i = 0; i < 4; i++) {
-            if (i == answer_idx) continue;
-            buttons[i].classList.add("wrong");
-        }
-        await sleep(1000);
-        buttons[answer_idx].classList.remove("correct");
-        for (var i = 0; i < 4; i++) {
-            if (i == answer_idx) continue;
-            buttons[i].classList.remove("wrong");
-        }
-    } else if (n === answer_idx) {
-        streak++;
-        buttons[n].classList.add("correct");
-        await sleep(300);
-        buttons[n].classList.remove("correct");
-    } else {
-        streak = 0;
-        buttons[n].classList.add("wrong");
-        buttons[answer_idx].classList.add("correct");
-        await sleep(1000);
-        buttons[n].classList.remove("wrong");
-        buttons[answer_idx].classList.remove("correct");
-    }
-    generate();
-    is_handling_input = false;
-}
+fillReview();
+nextQuestion();
